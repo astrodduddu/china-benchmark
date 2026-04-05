@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>산둥성 벤치마킹 전체 지도 | 제남·옌타이·칭다오·웨이팡</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif}
+#map{width:100%;height:100vh}
+.top{position:fixed;top:0;left:0;right:0;z-index:1000;background:linear-gradient(135deg,#1F4E79,#2E75B6);color:#fff;padding:10px 16px 6px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.top h1{margin:0;font-size:15px;letter-spacing:.5px}
+.top p{margin:2px 0 6px;font-size:11px;opacity:.7}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:none;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.tabs button.active{background:#fff;color:#1F4E79}
+.tabs button:not(.active){background:rgba(255,255,255,.2);color:#fff}
+.tabs button:hover:not(.active){background:rgba(255,255,255,.35)}
+.legend{background:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.2);font-size:12px;line-height:1.9;max-width:200px}
+.legend h4{margin:0 0 4px;font-size:13px}
+.legend i{width:12px;height:12px;display:inline-block;border-radius:50%;margin-right:5px;vertical-align:middle}
+.stats{position:fixed;bottom:30px;left:10px;z-index:1000;background:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:12px;line-height:1.8}
+.stats b{color:#1F4E79}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>🗺️ 산둥성(山东省) 벤치마킹 출장 전체 지도</h1>
+  <p>🍜 자장면 | 🔥 비자장면 트렌드 | 🏆 프랜차이즈 본점</p>
+  <div class="tabs" id="tabs">
+    <button class="active" onclick="showCity('all')">전체 보기</button>
+    <button onclick="showCity('jinan')">제남 4/21~23</button>
+    <button onclick="showCity('yantai')">옌타이 4/28~29</button>
+    <button onclick="showCity('qingdao')">칭다오 5/11~13</button>
+    <button onclick="showCity('weifang')">웨이팡 5/14</button>
+  </div>
+</div>
+<div id="map"></div>
+<div class="stats" id="stats"></div>
+
+<script>
+const map = L.map('map',{zoomControl:false}).setView([36.5,119.5],8);
+L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM',maxZoom:18}).addTo(map);
+
+function mkIcon(cat,city){
+  const colors={zj:'#3498db',nz:'#e74c3c',fc:'#f39c12'};
+  const emojis={zj:'🍜',nz:'🔥',fc:'🏆'};
+  const c=colors[cat];
+  return L.divIcon({className:'',html:`<div style="background:${c};width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:12px">${emojis[cat]}</div>`,iconSize:[26,26],iconAnchor:[13,13],popupAnchor:[0,-14]});
+}
+
+const cityNames={jinan:'제남',yantai:'옌타이',qingdao:'칭다오',weifang:'웨이팡'};
+const cityDates={jinan:'4/21~23',yantai:'4/28~29',qingdao:'5/11~13',weifang:'5/14'};
+const catNames={zj:'🍜 자장면',nz:'🔥 비자장면',fc:'🏆 프랜차이즈'};
+
+const spots=[
+// ===== 제남 자장면 =====
+{lat:36.662,lng:116.987,cat:'zj',city:'jinan',name:'酱人杨的小酱面',sub:'장인양더샤오장미엔',note:'⭐ 제남 유일 산둥식 자장면! 총4.7 | 2매장',addr:'经九路与自由大街交叉口南50米'},
+{lat:36.665,lng:116.993,cat:'zj',city:'jinan',name:'京味胡同面馆',sub:'징웨이후통미엔관 (허시에점)',note:'베이징식 | 총4.2 | 자장면23등',addr:'经七路860号'},
+{lat:36.664,lng:116.989,cat:'zj',city:'jinan',name:'张氏大海碗面馆',sub:'장스다하이완 (라오상부점)',note:'간자장면 | 총3.8 | 동네 면관2등',addr:'纬四路100号'},
+{lat:36.649,lng:117.085,cat:'zj',city:'jinan',name:'豐碗居',sub:'펑완쥐 (룽후톈지에점)',note:'베이징식 체인 | 총4.2 | 상권 인기1등',addr:'奥体西路3699号龙湖光年中心'},
+{lat:36.674,lng:117.013,cat:'zj',city:'jinan',name:'面与茶',sub:'미엔위차',note:'국물 자장면 | 총4.6 | 자장면6등',addr:'铜元局前街11-3号'},
+{lat:36.676,lng:116.985,cat:'zj',city:'jinan',name:'永和面馆',sub:'융허미엔관',note:'2025 필흘방! 곱창면+자장면 | 총4.2 | 자장면7등',addr:'小纬北路2号'},
+{lat:36.643,lng:117.078,cat:'zj',city:'jinan',name:'西安菠菜面',sub:'시안보차이미엔 (옌산신쥐점)',note:'유포자장면 (시금치면발+고추기름) | 총4.2',addr:'燕山新居沿街坤顺路459号'},
+{lat:36.667,lng:116.983,cat:'zj',city:'jinan',name:'大盛·重庆小面',sub:'다성충칭샤오미엔 (시시장점)',note:'⭐ 완짜면 1등! 총4.8',addr:'经二路与纬九路交叉口南80米'},
+{lat:36.682,lng:116.983,cat:'zj',city:'jinan',name:'山城刘氏干溜面',sub:'산성류스간류미엔',note:'완짜면 2등 | 총4.6',addr:'堤口路世贸天城北区25号'},
+{lat:36.676,lng:116.952,cat:'zj',city:'jinan',name:'宝珠面馆',sub:'바오주미엔관',note:'사천식 완짜면 | 총4.1 | 동네 면관1등',addr:'张庄路74-4'},
+// ===== 제남 비자장면 =====
+{lat:36.6655,lng:116.991,cat:'nz',city:'jinan',name:'鲁南仔·滕州炒鸡',sub:'루난자이 (경삼로점)',note:'⭐ 판매량 1등! 2025 필흘방 | 총4.8',addr:'经三路133号'},
+{lat:36.6665,lng:117.0764,cat:'nz',city:'jinan',name:'鲁采 LU STYLE',sub:'루차이 (만샹청 5층)',note:'⭐ 흑진주 1다이아몬드 | 총4.9 | 신노채 파인다이닝',addr:'经十路万象城五楼'},
+{lat:36.674,lng:117.006,cat:'nz',city:'jinan',name:'粤味人家',sub:'웨이웨이런쟈 (제진스점)',note:'2025 필흘방 | 총4.2 | 광동 간이식',addr:'三圣街与西杆面巷交叉口西行20米'},
+{lat:36.656,lng:117.068,cat:'nz',city:'jinan',name:'燕喜堂 CBD점',sub:'옌시탕 (1932년 창립 중화노자호)',note:'⭐ 인기차트 1등! 총4.6 | 100년 전통',addr:'山左路与秦公街交叉口东北角'},
+{lat:36.660,lng:116.985,cat:'nz',city:'jinan',name:'陈氏肥蛤',sub:'진스페이하 (샤오웨이류로 총점)',note:'2025 필흘방 | 총4.8 | 야식 바지락 전문',addr:'小纬六路165号'},
+{lat:36.672,lng:117.012,cat:'nz',city:'jinan',name:'春水锅贴 대명호점',sub:'춘수이궈티에',note:'2025 필흘방 | 총4.4 | 궈티에+노채 | 6매장',addr:'县西巷荷芳里2层214-216号'},
+{lat:36.6668,lng:117.0770,cat:'nz',city:'jinan',name:'胡恰·景德江西菜',sub:'후차 (만샹청 L5층)',note:'방문량 1등 | 총4.4 | ⚠️가성비 논란',addr:'万象城L5层L551'},
+{lat:36.6660,lng:117.0758,cat:'nz',city:'jinan',name:'山缓缓火锅',sub:'산환환 (만샹청 4층)',note:'제남 훠궈 인기 1등! 총4.4',addr:'经十路万象城4楼L455号'},
+{lat:36.6672,lng:117.0752,cat:'nz',city:'jinan',name:'Ameigo梅果',sub:'매궈 (만샹청)',note:'스페셜요리 인기 1등 | 운귀촨 비스트로',addr:'经十路11111号万象城Y-501'},
+{lat:36.6656,lng:117.0746,cat:'nz',city:'jinan',name:'芸山季·버섯훠궈',sub:'윈산지 (만샹청 1층)',note:'훠궈 인기 1등(공동) | 총4.7 | 버섯 샤브',addr:'经十路11111号万象城1楼L105'},
+{lat:36.555,lng:116.752,cat:'fc',city:'jinan',name:'杨铭宇黄焖鸡 장칭총점',sub:'양밍위 (프랜차이즈 본점)',note:'⭐ 전국 6000+매장 | 해외 진출 | 본점!',addr:'长清区'},
+// ===== 옌타이 자장면 =====
+{lat:37.452,lng:121.432,cat:'zj',city:'yantai',name:'元谷洞韩式炸酱面',sub:'위안구둥 (난야오시장점)',note:'🇰🇷 한국식 | 총4.3/맛4.4 | 자장면3등',addr:'机场路南尧农贸市场南区1楼'},
+{lat:37.465,lng:121.388,cat:'zj',city:'yantai',name:'韩式炸酱面',sub:'시부거리점',note:'🇰🇷 한국식 | 총4.2/맛4.3',addr:'市府街与解放路路口西100米'},
+{lat:37.418,lng:121.392,cat:'zj',city:'yantai',name:'韩式炸酱面',sub:'장강로점',note:'⭐ 🇰🇷 옌타이 자장면 1등이 한국식! 총4.2',addr:'晨光小区4号楼2号网点'},
+{lat:37.456,lng:121.412,cat:'zj',city:'yantai',name:'面臻香',sub:'미엔전샹 (즈푸툰루점)',note:'자장면+비빔면 | 총4.1 | 자장면11등 | 체인',addr:'芝罘屯路43号'},
+{lat:37.425,lng:121.462,cat:'zj',city:'yantai',name:'东顺馆',sub:'둥순관',note:'⭐ 옌타이 가정식 자장면에 가장 가까움 | 총3.6',addr:'竹林南路206号万科御龙山'},
+{lat:37.442,lng:121.448,cat:'zj',city:'yantai',name:'重庆板凳面',sub:'충칭반덩미엔 (칭취안로점)',note:'사천식 완짜면 | 총3.7/맛3.9',addr:'滨海商贸城B-4'},
+// ===== 옌타이 비자장면 =====
+{lat:37.460,lng:121.383,cat:'nz',city:'yantai',name:'万和春 옌타이점',sub:'완허춘 (칭다오 노자호)',note:'갈비밥 핵심 메뉴 | 산둥 대표 프랜차이즈',addr:'옌타이 시내'},
+{lat:37.468,lng:121.395,cat:'nz',city:'yantai',name:'옌타이 바비큐 거리',sub:'자오둥 해산물 바비큐',note:'해산물 바비큐. 쯔보와 다른 스타일.',addr:'옌타이 시내 바비큐 거리'},
+{lat:37.435,lng:121.440,cat:'fc',city:'yantai',name:'杨铭宇黄焖鸡 옌타이',sub:'양밍위 (프랜차이즈 비교)',note:'🏆 제남 본점 vs 옌타이 비교',addr:'옌타이 시내'},
+// ===== 칭다오 자장면 =====
+{lat:36.0873,lng:120.3752,cat:'zj',city:'qingdao',name:'老北京胡同口',sub:'라오베이징후통커우 (타이둥)',note:'⭐ 칭다오 자장면 1등! 베이징식 | 총4.5',addr:'大成路与台东八路交叉口'},
+{lat:36.093,lng:120.405,cat:'zj',city:'qingdao',name:'京味斋老北京炸酱面',sub:'징웨이자이 (완다점)',note:'베이징식 체인 | 총4.2',addr:'书院路37号万达广场F4层'},
+{lat:36.0868,lng:120.3765,cat:'zj',city:'qingdao',name:'厚德居炸酱面馆',sub:'허우더쥐 (다성로)',note:'15년 노포! 칭다오 로컬 | 총3.9 | 현지인 추천',addr:'大成路45号丙'},
+{lat:36.094,lng:120.410,cat:'zj',city:'qingdao',name:'笑洞炸酱面',sub:'샤오둥 (광고산업원)',note:'🇰🇷 한국식 | 총4.2 | 자장면4등',addr:'兴阳路广告产业园37号楼'},
+{lat:36.0855,lng:120.3740,cat:'zj',city:'qingdao',name:'秦晋小吃',sub:'친진샤오츠 (쓰팡로, 1996년 28년 노포)',note:'유포면1등 + 자장면7등 | 총4.4',addr:'海泊路84号'},
+{lat:36.098,lng:120.394,cat:'zj',city:'qingdao',name:'董胖子面庄',sub:'둥팡쯔 (신두신)',note:'⭐ 완짜면1등! 2025 필흘방! | 총4.2',addr:'台柳路193-9号'},
+{lat:36.072,lng:120.390,cat:'zj',city:'qingdao',name:'丁丁猫重庆小面',sub:'딩딩마오 (쉬저우로)',note:'사천식 | 총4.4',addr:'徐州路98号'},
+{lat:36.099,lng:120.393,cat:'zj',city:'qingdao',name:'耙耳朵小面',sub:'바얼둬 (신두신)',note:'사천식 | 전점 4.2↑ | 6매장 확장! 총4.7',addr:'黑龙江中路2号甲-31号'},
+{lat:36.088,lng:120.373,cat:'zj',city:'qingdao',name:'百乐面馆',sub:'바이러 (타이둥점)',note:'동네 면관1등 | 자장면12등 | 총4.5',addr:'桑梓路1号'},
+// ===== 칭다오 비자장면 =====
+{lat:36.057,lng:120.384,cat:'nz',city:'qingdao',name:'肥三土菜馆',sub:'페이싼투차이관 (오사광장)',note:'노채 대표 | 5000+호평 | 인기1등 | 총4.7',addr:'东海西路35号'},
+{lat:36.058,lng:120.387,cat:'nz',city:'qingdao',name:'33号大院',sub:'33호다위안 (기함점)',note:'개불덮밥 대표 | 루차이 판매1등 | 총4.7',addr:'南京路2号乙2楼'},
+{lat:36.108,lng:120.490,cat:'nz',city:'qingdao',name:'陈记食集',sub:'진기스지 (헝싱점)',note:'신파 칭다오 요리 | 인기2등 | 총4.8',addr:'九水东路588号'},
+{lat:36.063,lng:120.386,cat:'nz',city:'qingdao',name:'等俺船靠岸',sub:'덩안촨카오안 (92년 창업)',note:'1992년 창업! 해산물 | 인기3등 | 총4.7',addr:'清远路1号'},
+{lat:36.050,lng:120.370,cat:'nz',city:'qingdao',name:'双合园 해산물수교',sub:'솽허위안 (진마오완)',note:'2025 필흘방! 해산물 수교 | 총4.8',addr:'四川路23号金茂湾2楼'},
+{lat:36.060,lng:120.395,cat:'nz',city:'qingdao',name:'开海 만샹청',sub:'카이하이 (해산물수교)',note:'수교+전복 | 인기8등 | 총4.8',addr:'山东路6号万象城四层'},
+{lat:36.059,lng:120.382,cat:'nz',city:'qingdao',name:'前海沿 칭다오채',sub:'치엔하이옌 (용왕점)',note:'2025 필흘방! 11매장 체인 | 총4.7',addr:'香港中路72号永旺2层'},
+{lat:36.103,lng:120.444,cat:'nz',city:'qingdao',name:'单家老院',sub:'단쟈라오위안 (사자커우)',note:'⭐ 판매1등! 라오산 부근 | 총4.8',addr:'九水东路684号'},
+{lat:36.066,lng:120.380,cat:'nz',city:'qingdao',name:'熔意蹄花火锅',sub:'룽이티화훠궈',note:'족발 훠궈 | 2025 필흘방! | 총4.7',addr:'清江路1号'},
+{lat:36.062,lng:120.386,cat:'fc',city:'qingdao',name:'船歌鱼水饺 본점',sub:'촨거위수이쟈오',note:'🏆 산둥 대표 프랜차이즈 | 해산물 수교',addr:'칭다오 시내'},
+// ===== 웨이팡 자장면 =====
+{lat:36.711,lng:119.103,cat:'zj',city:'weifang',name:'小尹面馆',sub:'샤오인 (향양로점)',note:'웨이팡식 자장면2등 | 2매장 | 총4.0',addr:'胜利街与向阳路交叉路口'},
+{lat:36.714,lng:119.107,cat:'zj',city:'weifang',name:'老朋友面馆',sub:'라오펑유 (위허로)',note:'⭐ 현지인이 새벽까지 줄! 웨이팡식 | 총3.9',addr:'虞河路460号'},
+{lat:36.717,lng:119.110,cat:'zj',city:'weifang',name:'梨叔杂酱面',sub:'리수짜장미엔 (롱관화푸)',note:'사천식이지만 동네1등! 2매장 | 총4.4',addr:'东风东街8570号-1007号'},
+{lat:36.720,lng:119.098,cat:'zj',city:'weifang',name:'圆圆面馆',sub:'위안위안 (후쟈패팡)',note:'웨이팡식 | 6매장 체인 | 총4.0',addr:'胡家牌坊街29号'},
+{lat:36.722,lng:119.095,cat:'zj',city:'weifang',name:'一面缘面馆',sub:'이미엔위안 (성징화위안)',note:'웨이팡식 | 총3.8',addr:'健康东街晟景花园'},
+{lat:36.708,lng:119.112,cat:'zj',city:'weifang',name:'傅家老字号私房面',sub:'푸쟈라오쯔하오',note:'웨이팡식 새우면+자장면 | 총3.7',addr:'郭宅街79号'},
+{lat:36.706,lng:119.115,cat:'zj',city:'weifang',name:'小融炸酱面',sub:'샤오룽 (상둥점)',note:'자장면4등 | 총4.2 | ⚠️광고 의심',addr:'新城西路上东国际'},
+{lat:36.704,lng:119.118,cat:'zj',city:'weifang',name:'重庆豌杂面',sub:'충칭완짜',note:'사천식 | 총3.5',addr:'金银巷197号'},
+// ===== 웨이팡 비자장면 =====
+{lat:36.716,lng:119.100,cat:'nz',city:'weifang',name:'潍州和乐王',sub:'웨이저우허러왕',note:'⭐ 2025 필흘방! 웨이팡 고유 허러면',addr:'웨이팡 시내'},
+{lat:36.710,lng:119.098,cat:'fc',city:'weifang',name:'杨铭宇黄焖鸡 웨이팡',sub:'양밍위 (프랜차이즈 비교)',note:'🏆 제남 본점 vs 웨이팡 비교',addr:'웨이팡 시내'},
+];
+
+// Create marker layers
+const layers={all:L.layerGroup(),jinan:L.layerGroup(),yantai:L.layerGroup(),qingdao:L.layerGroup(),weifang:L.layerGroup()};
+const markers=[];
+
+spots.forEach(s=>{
+  const colors={zj:'#3498db',nz:'#e74c3c',fc:'#f39c12'};
+  const c=colors[s.cat];
+  const cn=cityNames[s.city];
+  const cd=cityDates[s.city];
+  const catL=catNames[s.cat];
+  const m=L.marker([s.lat,s.lng],{icon:mkIcon(s.cat,s.city)})
+    .bindPopup(`<div style="min-width:240px;max-width:300px">
+      <b style="font-size:14px;color:#1F4E79">${s.name}</b><br>
+      <span style="color:#888;font-size:11px">${s.sub}</span><br>
+      <span style="background:${c};color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;display:inline-block;margin:4px 2px 4px 0">${catL}</span>
+      <span style="background:#eee;padding:2px 8px;border-radius:10px;font-size:10px;display:inline-block;margin:4px 0">${cn} ${cd}</span><br>
+      <div style="font-size:12px;margin-top:6px;line-height:1.5">${s.note}</div>
+      <div style="font-size:10px;color:#999;margin-top:4px">📍 ${s.addr}</div>
+    </div>`);
+  layers.all.addLayer(m);
+  layers[s.city].addLayer(m);
+  markers.push({marker:m,city:s.city,cat:s.cat});
+});
+
+layers.all.addTo(map);
+
+// 만샹청 원 (제남)
+const wanxiang=L.circle([36.6665,117.0764],{radius:200,color:'#e74c3c',fillColor:'#e74c3c',fillOpacity:0.08,weight:2,dashArray:'5,5'})
+  .bindPopup('<b>📍 만샹청(万象城)</b><br>=중국판 스타필드<br>이 건물에 5곳 집중!<br>鲁采·胡恰·山缓缓·Ameigo·芸山季');
+
+const cityViews={
+  all:{center:[36.5,119.5],zoom:8},
+  jinan:{center:[36.665,117.02],zoom:13},
+  yantai:{center:[37.44,121.42],zoom:13},
+  qingdao:{center:[36.08,120.39],zoom:13},
+  weifang:{center:[36.712,119.105],zoom:14}
+};
+
+let currentCity='all';
+
+function showCity(city){
+  currentCity=city;
+  // Update tabs
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  // Switch layers
+  Object.values(layers).forEach(l=>map.removeLayer(l));
+  map.removeLayer(wanxiang);
+  if(city==='all'){
+    layers.all.addTo(map);
+  } else {
+    layers[city].addTo(map);
+  }
+  if(city==='jinan'||city==='all') wanxiang.addTo(map);
+  // Fly to view
+  const v=cityViews[city];
+  map.flyTo(v.center,v.zoom,{duration:1});
+  updateStats(city);
+}
+
+function updateStats(city){
+  const filtered=city==='all'?spots:spots.filter(s=>s.city===city);
+  const zj=filtered.filter(s=>s.cat==='zj').length;
+  const nz=filtered.filter(s=>s.cat==='nz').length;
+  const fc=filtered.filter(s=>s.cat==='fc').length;
+  const label=city==='all'?'전체 4개 도시':`${cityNames[city]} (${cityDates[city]})`;
+  document.getElementById('stats').innerHTML=`<b>${label}</b><br>🍜 자장면 ${zj}곳 | 🔥 비자장면 ${nz}곳 | 🏆 프랜차이즈 ${fc}곳<br><b>총 ${zj+nz+fc}곳</b>`;
+}
+
+// Legend
+const legend=L.control({position:'bottomright'});
+legend.onAdd=function(){
+  const d=L.DomUtil.create('div','legend');
+  d.innerHTML=`<h4>범례</h4>
+    <i style="background:#3498db"></i> 🍜 자장면집<br>
+    <i style="background:#e74c3c"></i> 🔥 비자장면 트렌드<br>
+    <i style="background:#f39c12"></i> 🏆 프랜차이즈 본점<br>
+    <i style="background:transparent;border:2px dashed #e74c3c;width:10px;height:10px"></i> 만샹청 클러스터`;
+  return d;
+};
+legend.addTo(map);
+
+updateStats('all');
+</script>
+</body>
+</html>
